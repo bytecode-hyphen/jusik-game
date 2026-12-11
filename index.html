@@ -5,30 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>24H 주식 시뮬레이터</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#151d32;--panel2:#1c2741;--text:#edf2ff;--muted:#9eabc7;--green:#43d9a3;--red:#ff7185;--blue:#7ca7ff;--line:#2b3856}
+:root{color-scheme:dark;--panel:#151d32;--text:#edf2ff;--muted:#9eabc7;--green:#43d9a3;--red:#ff7185;--blue:#7ca7ff;--line:#2b3856}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#182544 0,#0b1020 48%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;padding:22px 14px 40px}
-main{max-width:980px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+main{max-width:1050px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 h1{font-size:clamp(24px,5vw,34px);margin:0}.sub{color:var(--muted);margin:5px 0 0;font-size:13px}
 .pill{background:#202e4d;border:1px solid var(--line);padding:8px 12px;border-radius:999px;color:#cbd8f5;font-size:13px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
-.stat,.stock,.trade,.history{background:linear-gradient(145deg,var(--panel),#11192c);border:1px solid var(--line);border-radius:16px;padding:15px}
+.stat,.stock,.history{background:linear-gradient(145deg,var(--panel),#11192c);border:1px solid var(--line);border-radius:16px;padding:15px}
 .stat small{color:var(--muted);display:block;font-size:12px}.stat strong{display:block;font-size:clamp(19px,4vw,25px);margin-top:5px;font-variant-numeric:tabular-nums}
 .stocks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .stock h2{font-size:17px;margin:0}.ticker{color:var(--muted);font-size:11px;margin-top:2px}
 .price{font-size:27px;font-weight:750;margin:13px 0 2px;font-variant-numeric:tabular-nums}
 .change{font-size:12px;font-weight:650}.up{color:var(--green)}.down{color:var(--red)}.flat{color:var(--muted)}
-canvas{width:100%;height:70px;display:block;margin:8px 0 10px}
-.owned{color:var(--muted);font-size:12px;margin:6px 0 12px}
+.chart-wrap{background:#0c1426;border:1px solid #263450;border-radius:11px;padding:8px 8px 4px;margin:12px 0 10px}
+canvas{width:100%;height:125px;display:block}
+.chart-caption{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin:2px 2px 0}
+.owned{color:var(--muted);font-size:12px;margin:6px 0 12px;line-height:1.7}
+.qty-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px;color:var(--muted);font-size:12px}
+input{width:88px;background:#0c1426;border:1px solid var(--line);border-radius:9px;color:white;padding:9px;font-size:16px}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 button{border:0;border-radius:10px;padding:10px 8px;font-weight:700;cursor:pointer;color:#07131a;background:var(--green)}
 button.sell{background:#ff8797;color:#26070d}button:disabled{opacity:.35;cursor:not-allowed}
-.trade{margin-top:14px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
-.trade label{font-size:13px;color:var(--muted)}input{width:90px;background:#0c1426;border:1px solid var(--line);border-radius:9px;color:white;padding:9px;font-size:16px}
-.trade button{background:var(--blue);color:#08152e}
 .note{font-size:12px;color:var(--muted);line-height:1.6;margin:13px 2px}
-.history{margin-top:14px}.history h3{margin:0 0 10px;font-size:15px}.log{font-size:12px;color:#c1cce3;max-height:120px;overflow:auto;line-height:1.8}.log div{border-top:1px solid #26324c;padding:5px 0}
+.history{margin-top:14px}.history h3{margin:0 0 10px;font-size:15px}.log{font-size:12px;color:#c1cce3;max-height:140px;overflow:auto;line-height:1.8}.log div{border-top:1px solid #26324c;padding:5px 0}
+.reset-row{display:flex;justify-content:flex-end;margin-top:14px}.reset-row button{background:var(--blue);color:#08152e;padding:11px 16px}
 footer{color:#71809e;font-size:11px;text-align:center;margin-top:20px}
-@media(max-width:680px){.stocks{grid-template-columns:1fr}.stock{padding:14px}.stats{gap:7px}.stat{padding:11px}.trade{align-items:flex-end}.trade input{width:75px}}
+@media(max-width:760px){.stocks{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.stocks{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:11px}.stock{padding:14px}}
 </style>
 </head>
 <body>
@@ -43,12 +46,8 @@ footer{color:#71809e;font-size:11px;text-align:center;margin-top:20px}
     <div class="stat"><small>손익 (초기 자산 대비)</small><strong id="profit">0.00</strong></div>
   </section>
   <section class="stocks" id="stocks"></section>
-  <section class="trade">
-    <div><label for="quantity">거래할 주식 수</label><br><input id="quantity" type="number" min="1" step="1" value="1"></div>
-    <div style="flex:1;min-width:180px;color:var(--muted);font-size:12px">종목 카드에서 매수 또는 매도 버튼을 눌러 거래해.</div>
-    <button id="reset">새 게임 시작</button>
-  </section>
-  <p class="note">시세는 짧은 간격으로 계속 변동하며, 각 종목의 가격은 15~100 사이에서 움직여. 게임은 시작 후 24시간 동안 진행돼. 이 페이지를 닫아도 진행 시간과 보유 내역은 이 기기에 저장돼.</p>
+  <div class="reset-row"><button id="reset">새 게임 시작</button></div>
+  <p class="note">각 종목 카드에서 거래할 주식 수를 따로 설정할 수 있어. 그래프는 최근 시세 흐름을 보여주며, 가격은 15~100 사이에서 움직여. 게임은 시작 후 24시간 동안 진행돼. 이 페이지를 닫아도 진행 시간과 보유 내역은 이 기기에 저장돼.</p>
   <section class="history"><h3>거래 기록</h3><div class="log" id="log">아직 거래 기록이 없어.</div></section>
   <footer>가상 주식 게임 · 실제 주식시장 및 실제 투자와 무관함</footer>
 </main>
@@ -60,37 +59,34 @@ footer{color:#71809e;font-size:11px;text-align:center;margin-top:20px}
  const $=id=>document.getElementById(id);
  const money=n=>n.toLocaleString("ko-KR",{minimumFractionDigits:2,maximumFractionDigits:2});
  const now=()=>Date.now();
- function fresh(){return {cash:600,start:now(),last:now(),prices:[50,50,50],owned:[0,0,0],history:[[],[],[]],logs:[]};}
+ function fresh(){return {cash:600,start:now(),last:now(),prices:[50,50,50],owned:[0,0,0],history:[[50],[50],[50]],logs:[]};}
  function save(){localStorage.setItem(KEY,JSON.stringify(state));}
- function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.prices)&&s.prices.length===3)return s;}catch(e){}return fresh();}
+ function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.prices)&&s.prices.length===3){if(!Array.isArray(s.history)||s.history.length!==3)s.history=[[50],[50],[50]];s.history=s.history.map((h,i)=>Array.isArray(h)&&h.length?h:[s.prices[i]]);if(!Array.isArray(s.owned))s.owned=[0,0,0];if(!Array.isArray(s.logs))s.logs=[];return s;}}catch(e){}return fresh();}
  state=load();
  function elapsed(){return Math.max(0,Math.min(86400000,now()-state.start));}
  function marketOpen(){return elapsed()<86400000;}
  function tick(){
-   const t=now(), steps=Math.min(120,Math.floor((t-state.last)/5000));
-   if(steps>0 && marketOpen()){
+   const t=now(),steps=Math.min(120,Math.floor((t-state.last)/5000));
+   if(steps>0&&marketOpen()){
      for(let k=0;k<steps;k++){
        state.prices=state.prices.map((p,i)=>{
-         // 작은 등락 + 평균 가격으로 돌아가려는 힘을 줘 급격한 폭등·폭락 방지
          const drift=(50-p)*0.012;
          const wave=Math.sin((t/60000)+(i*2.1))*0.18;
          const noise=(Math.random()-0.5)*2.0;
          return Math.max(15,Math.min(100,p+drift+wave+noise));
        });
-       state.prices.forEach((p,i)=>state.history[i].push(p));
-       state.history.forEach(h=>{if(h.length>40)h.shift();});
+       state.prices.forEach((p,i)=>{state.history[i].push(p);if(state.history[i].length>180)state.history[i].shift();});
      }
-     state.last += steps*5000;
-     save();
+     state.last+=steps*5000;save();
    }
    render();
  }
  function log(msg){state.logs.unshift(new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" · "+msg);state.logs=state.logs.slice(0,30);}
  function trade(i,side){
    if(!marketOpen()){alert("24시간 시장이 종료됐어! 새 게임을 시작해.");return;}
-   const qty=Math.floor(Number($("quantity").value));
-   if(!Number.isFinite(qty)||qty<1){alert("1주 이상 입력해줘.");return;}
-   const price=state.prices[i], amount=price*qty;
+   const qty=Math.floor(Number($("quantity"+i).value));
+   if(!Number.isFinite(qty)||qty<1){alert("각 종목의 거래 수량은 1주 이상 입력해줘.");return;}
+   const price=state.prices[i],amount=price*qty;
    if(side==="buy"){
      if(amount>state.cash+1e-8){alert("현금이 부족해!");return;}
      state.cash-=amount;state.owned[i]+=qty;log(`${names[i].name} ${qty}주 매수 · ${money(amount)}`);
@@ -100,12 +96,20 @@ footer{color:#71809e;font-size:11px;text-align:center;margin-top:20px}
    }
    save();render();
  }
- function spark(canvas,data,color){
-   const ctx=canvas.getContext("2d"),w=canvas.width=canvas.clientWidth*devicePixelRatio,h=canvas.height=70*devicePixelRatio;
-   ctx.clearRect(0,0,w,h);if(data.length<2)return;
-   const min=Math.min(...data,15),max=Math.max(...data,100),range=max-min||1;
-   ctx.beginPath();data.forEach((v,i)=>{const x=i/(data.length-1)*w,y=h-((v-min)/range)*(h-8*devicePixelRatio)-4*devicePixelRatio;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
-   ctx.strokeStyle=color;ctx.lineWidth=2*devicePixelRatio;ctx.stroke();
+ function drawChart(canvas,data,color){
+   const dpr=window.devicePixelRatio||1,w=Math.max(1,canvas.clientWidth),h=125;
+   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+   const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+   const pad={l:28,r:7,t:8,b:17},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+   const min=15,max=100;
+   ctx.font="10px system-ui";ctx.fillStyle="#8190ad";ctx.strokeStyle="#263450";ctx.lineWidth=1;
+   [20,40,60,80,100].forEach(v=>{const y=pad.t+(max-v)/(max-min)*ch;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(String(v),2,y+3);});
+   if(data.length<2)return;
+   ctx.beginPath();data.forEach((v,i)=>{const x=pad.l+i/(data.length-1)*cw,y=pad.t+(max-v)/(max-min)*ch;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+   ctx.strokeStyle=color;ctx.lineWidth=2;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();
+   const last=data[data.length-1],lx=pad.l+cw,ly=pad.t+(max-last)/(max-min)*ch;
+   ctx.fillStyle=color;ctx.beginPath();ctx.arc(lx,ly,3,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle="#8190ad";ctx.fillText("최근 시세 흐름",pad.l,h-3);
  }
  function render(){
    $("cash").textContent=money(state.cash);
@@ -115,21 +119,21 @@ footer{color:#71809e;font-size:11px;text-align:center;margin-top:20px}
    const sec=Math.floor(elapsed()/1000),hh=String(Math.floor(sec/3600)).padStart(2,"0"),mm=String(Math.floor(sec%3600/60)).padStart(2,"0"),ss=String(sec%60).padStart(2,"0");
    $("clock").textContent=marketOpen()?`시장 진행 ${hh}:${mm}:${ss} / 24:00:00`:"시장 종료 · 24:00:00";
    $("stocks").innerHTML=names.map((n,i)=>{
-     const p=state.prices[i],prev=state.history[i].length>1?state.history[i][state.history[i].length-2]:50;
-     const diff=p-50,cls=diff>0.02?"up":diff<-.02?"down":"flat";
+     const p=state.prices[i],diff=p-50,cls=diff>0.02?"up":diff<-.02?"down":"flat";
      return `<article class="stock"><div><h2>${n.name}</h2><div class="ticker">${n.ticker}</div></div>
        <div class="price">${money(p)}</div><div class="change ${cls}">${diff>=0?"+":""}${money(diff)} (${diff/50*100>=0?"+":""}${(diff/50*100).toFixed(2)}%)</div>
-       <canvas id="chart${i}"></canvas><div class="owned">보유 수량: <b>${state.owned[i]}주</b> · 평가액 ${money(p*state.owned[i])}</div>
+       <div class="chart-wrap"><canvas id="chart${i}"></canvas><div class="chart-caption"><span>15</span><span>가격 범위 15–100</span><span>100</span></div></div>
+       <div class="owned">보유 수량: <b>${state.owned[i]}주</b><br>평가액: ${money(p*state.owned[i])}</div>
+       <div class="qty-row"><label for="quantity${i}">이 종목 거래 수량</label><input id="quantity${i}" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
        <div class="actions"><button ${!marketOpen()?"disabled":""} onclick="window.doTrade(${i},'buy')">매수</button><button class="sell" ${!marketOpen()||state.owned[i]===0?"disabled":""} onclick="window.doTrade(${i},'sell')">매도</button></div></article>`;
    }).join("");
-   names.forEach((n,i)=>spark($("chart"+i),[50,...state.history[i]],n.color));
+   names.forEach((n,i)=>drawChart($("chart"+i),state.history[i],n.color));
    $("log").innerHTML=state.logs.length?state.logs.map(x=>`<div>${x}</div>`).join(""):"아직 거래 기록이 없어.";
  }
  window.doTrade=trade;
  $("reset").addEventListener("click",()=>{if(confirm("현금 600으로 새 게임을 시작할까? 기존 기록과 보유 주식은 사라져.")){state=fresh();save();render();}});
- // 이미 24시간이 지났다면 시세를 더 움직이지 않고 종료 상태 유지
- if(!state.history)state.history=[[],[],[]];
  tick();setInterval(tick,1000);
+ window.addEventListener("resize",()=>render());
 })();
 </script>
 </body>
