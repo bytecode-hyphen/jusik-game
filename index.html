@@ -59,9 +59,9 @@ footer{color:#71809e;font-size:11px;text-align:center;margin-top:20px}
  const $=id=>document.getElementById(id);
  const money=n=>n.toLocaleString("ko-KR",{minimumFractionDigits:2,maximumFractionDigits:2});
  const now=()=>Date.now();
- function fresh(){return {cash:600,start:now(),last:now(),prices:[50,50,50],owned:[0,0,0],history:[[50],[50],[50]],logs:[]};}
+ function fresh(){return {cash:600,start:now(),last:now(),prices:[50,50,50],owned:[0,0,0],quantities:[3,3,3],history:[[50],[50],[50]],logs:[]};}
  function save(){localStorage.setItem(KEY,JSON.stringify(state));}
- function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.prices)&&s.prices.length===3){if(!Array.isArray(s.history)||s.history.length!==3)s.history=[[50],[50],[50]];s.history=s.history.map((h,i)=>Array.isArray(h)&&h.length?h:[s.prices[i]]);if(!Array.isArray(s.owned))s.owned=[0,0,0];if(!Array.isArray(s.logs))s.logs=[];return s;}}catch(e){}return fresh();}
+ function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.prices)&&s.prices.length===3){if(!Array.isArray(s.history)||s.history.length!==3)s.history=[[50],[50],[50]];s.history=s.history.map((h,i)=>Array.isArray(h)&&h.length?h:[s.prices[i]]);if(!Array.isArray(s.owned))s.owned=[0,0,0];if(!Array.isArray(s.quantities)||s.quantities.length!==3)s.quantities=[3,3,3];if(!Array.isArray(s.logs))s.logs=[];return s;}}catch(e){}return fresh();}
  state=load();
  function elapsed(){return Math.max(0,Math.min(86400000,now()-state.start));}
  function marketOpen(){return elapsed()<86400000;}
@@ -84,7 +84,7 @@ footer{color:#71809e;font-size:11px;text-align:center;margin-top:20px}
  function log(msg){state.logs.unshift(new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" · "+msg);state.logs=state.logs.slice(0,30);}
  function trade(i,side){
    if(!marketOpen()){alert("24시간 시장이 종료됐어! 새 게임을 시작해.");return;}
-   const qty=Math.floor(Number($("quantity"+i).value));
+   const qty=Math.floor(Number(state.quantities[i]));
    if(!Number.isFinite(qty)||qty<1){alert("각 종목의 거래 수량은 1주 이상 입력해줘.");return;}
    const price=state.prices[i],amount=price*qty;
    if(side==="buy"){
@@ -124,13 +124,14 @@ footer{color:#71809e;font-size:11px;text-align:center;margin-top:20px}
        <div class="price">${money(p)}</div><div class="change ${cls}">${diff>=0?"+":""}${money(diff)} (${diff/50*100>=0?"+":""}${(diff/50*100).toFixed(2)}%)</div>
        <div class="chart-wrap"><canvas id="chart${i}"></canvas><div class="chart-caption"><span>15</span><span>가격 범위 15–100</span><span>100</span></div></div>
        <div class="owned">보유 수량: <b>${state.owned[i]}주</b><br>평가액: ${money(p*state.owned[i])}</div>
-       <div class="qty-row"><label for="quantity${i}">이 종목 거래 수량</label><input id="quantity${i}" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+       <div class="qty-row"><label for="quantity${i}">거래 수량</label><input id="quantity${i}" type="number" min="1" step="1" value="${state.quantities[i]}" inputmode="numeric" onchange="window.setQuantity(${i},this.value)" oninput="window.setQuantity(${i},this.value)"></div>
        <div class="actions"><button ${!marketOpen()?"disabled":""} onclick="window.doTrade(${i},'buy')">매수</button><button class="sell" ${!marketOpen()||state.owned[i]===0?"disabled":""} onclick="window.doTrade(${i},'sell')">매도</button></div></article>`;
    }).join("");
    names.forEach((n,i)=>drawChart($("chart"+i),state.history[i],n.color));
    $("log").innerHTML=state.logs.length?state.logs.map(x=>`<div>${x}</div>`).join(""):"아직 거래 기록이 없어.";
  }
  window.doTrade=trade;
+ window.setQuantity=(i,value)=>{const qty=Math.floor(Number(value));if(Number.isFinite(qty)&&qty>=1){state.quantities[i]=qty;save();}};
  $("reset").addEventListener("click",()=>{if(confirm("현금 600으로 새 게임을 시작할까? 기존 기록과 보유 주식은 사라져.")){state=fresh();save();render();}});
  tick();setInterval(tick,1000);
  window.addEventListener("resize",()=>render());
